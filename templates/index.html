@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>倒車雷達監控站</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background: #1a1a1a;
+            color: white;
+            padding-top: 40px;
+        }
+        .card {
+            background: #333;
+            display: inline-block;
+            padding: 40px 50px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            min-width: 320px;
+        }
+        .val {
+            font-size: 64px;
+            font-weight: bold;
+            margin: 20px 0;
+            transition: 0.3s linear;
+        }
+        .badge {
+            display: inline-block;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 6px 18px;
+            border-radius: 30px;
+            margin: 6px 0;
+        }
+        .row { margin: 14px 0; font-size: 18px; }
+        .label { color: #aaa; }
+
+        /* 狀態顏色定義 */
+        .GREEN  { color: #2ecc71; text-shadow: 0 0 15px #2ecc71; }
+        .YELLOW { color: #f1c40f; text-shadow: 0 0 15px #f1c40f; }
+        .RED    { color: #e74c3c; text-shadow: 0 0 15px #e74c3c; }
+        .OFF    { color: #95a5a6; }
+
+        .badge.GREEN  { background:#2ecc71; color:#10331f; }
+        .badge.YELLOW { background:#f1c40f; color:#3a2f00; }
+        .badge.RED    { background:#e74c3c; color:#3a0f0a; }
+
+        /* 危險時整張卡片閃爍 */
+        @keyframes danger-flash {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0); }
+            50%      { box-shadow: 0 0 40px 8px rgba(231,76,60,0.9); }
+        }
+        .card.danger { animation: danger-flash 0.4s infinite; }
+
+        h1 { margin-bottom: 6px; }
+    </style>
+    <script>
+        function updateData() {
+            fetch('/data')
+                .then(response => response.json())
+                .then(d => {
+                    // 距離（套用顏色狀態）
+                    const distEl = document.getElementById('dist');
+                    distEl.innerText = d.distance + " cm";
+                    distEl.className = "val " + d.status;
+
+                    // 車行狀態
+                    document.getElementById('dir').innerText = d.direction;
+
+                    // 警示等級徽章
+                    const lvlEl = document.getElementById('level');
+                    lvlEl.innerText = d.level;
+                    lvlEl.className = "badge " + d.status;
+
+                    // LED 狀態
+                    const ledEl = document.getElementById('led');
+                    ledEl.innerText = d.led_state;
+                    ledEl.className = (d.led_state === "OFF") ? "OFF" : d.status;
+
+                    // 蜂鳴器狀態
+                    const buzEl = document.getElementById('buzzer');
+                    buzEl.innerText = d.buzzer;
+                    buzEl.className = (d.buzzer === "OFF") ? "OFF" : d.status;
+
+                    // 危險時卡片閃爍
+                    document.getElementById('card').className =
+                        (d.level === "DANGER") ? "card danger" : "card";
+                })
+                .catch(err => console.error("無法取得數據", err));
+        }
+        // 每 200 毫秒刷新一次
+        setInterval(updateData, 200);
+    </script>
+</head>
+<body>
+    <div id="card" class="card">
+        <h1>🚗 倒車雷達監控</h1>
+        <span id="level" class="badge GREEN">SAFE</span>
+        <div id="dist" class="val GREEN">--.- cm</div>
+        <div class="row"><span class="label">車行狀態：</span><strong id="dir">REVERSE</strong></div>
+        <div class="row"><span class="label">警示燈號：</span><span id="led" class="OFF">OFF</span></div>
+        <div class="row"><span class="label">蜂鳴器：</span><span id="buzzer" class="OFF">OFF</span></div>
+    </div>
+</body>
+</html>
